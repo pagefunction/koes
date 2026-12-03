@@ -30,7 +30,7 @@
     "tsrs": "7.1.0-beta.tsrs6",
     "turbo": "2.11.13",
     "typescript": "catalog:",
-    "ultracite": "8.3.1"
+    "ultracite": "8.3.2"
   },
   "devEngines": {
     "packageManager": {
