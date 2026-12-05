@@ -20,6 +20,7 @@
   "lockFileMaintenance": {
     "enabled": true,
     "extends": ["schedule:weekly"],
+    "minimumReleaseAge": null,
     "automerge": true
   },
   "packageRules": [
