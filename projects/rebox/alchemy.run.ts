@@ -2,7 +2,6 @@ import * as Hetzner from "@alchemy.run/hetzner";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 
-import { Tailscale } from "@/infra/firewalls";
 import { Rebox } from "@/infra/server";
 
 export default Alchemy.Stack(
@@ -13,11 +12,11 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const server = yield* Rebox;
-    const firewall = yield* Tailscale;
 
     return {
-      ipv4: server.ipv4,
-      firewall: firewall.appliedTo,
+      rebox: {
+        ipv4: server.ipv4,
+      },
     };
   })
 );
