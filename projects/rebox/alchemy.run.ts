@@ -2,8 +2,8 @@ import * as Hetzner from "@alchemy.run/hetzner";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 
-import { Tailscale } from "@/firewalls";
-import { Box } from "@/server";
+import { Tailscale } from "@/infra/firewalls";
+import { Rebox } from "@/infra/server";
 
 export default Alchemy.Stack(
   "rebox",
@@ -12,7 +12,7 @@ export default Alchemy.Stack(
     state: Alchemy.localState(),
   },
   Effect.gen(function* () {
-    const server = yield* Box;
+    const server = yield* Rebox;
     const firewall = yield* Tailscale;
 
     return {

@@ -4,7 +4,7 @@ import * as Hetzner from "@alchemy.run/hetzner";
  * @see https://tailscale.com/docs/install/cloud/hetzner
  */
 export const Tailscale = Hetzner.Firewall("tailscale", {
-  // Why :: Tailscale-only public NIC; no inbound TCP/SSH. Admin is over tailnet/Tailscale SSH.
+  // Why :: Only WireGuard UDP is public; everything else arrives over the tailnet.
   rules: [
     {
       description: "Tailscale WireGuard",

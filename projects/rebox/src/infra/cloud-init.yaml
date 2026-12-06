@@ -1,6 +1,6 @@
 #cloud-config
 
-# Why :: Tailscale-only access; no public SSH, Hetzner Console/VNC is break-glass.
+# Why :: First boot only; system configuration belongs to Ansible (src/ansible).
 disable_root: true
 ssh_pwauth: false
 
@@ -16,6 +16,7 @@ package_update: true
 package_upgrade: true
 
 packages:
+  - openssh-server
   - tailscale
   - ufw
   - unattended-upgrades
@@ -91,43 +92,34 @@ write_files:
       Unattended-Upgrade::Automatic-Reboot-Time "04:00";
       Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
 
-  - path: /etc/ssh/sshd_config.d/99-hardening.conf
+  - path: /etc/ssh/sshd_config.d/99-rebox.conf
     content: |
-      # Why :: Defense-in-depth; sshd is disabled/masked, but if enabled via console it stays hardened and tailnet-only.
+      # Why :: OpenSSH, not Tailscale SSH, so Zed gets ControlMaster, sftp upload and -L forwards.
       PermitRootLogin no
       PasswordAuthentication no
       KbdInteractiveAuthentication no
-      ChallengeResponseAuthentication no
       PubkeyAuthentication yes
       AuthenticationMethods publickey
-      MaxAuthTries 2
+      MaxAuthTries 6
       LoginGraceTime 20
       AllowUsers <USERNAME>
-      AllowTcpForwarding no
-      X11Forwarding no
+      AllowTcpForwarding yes
+      MaxSessions 10
       AllowAgentForwarding no
+      X11Forwarding no
       PermitTunnel no
       PrintMotd no
 
-  - path: /etc/systemd/system/ssh.service.d/tailscale-only.conf
-    content: |
-      # Why :: Even if sshd is manually enabled, restrict it to Tailscale address ranges only.
-      [Service]
-      IPAddressDeny=any
-      IPAddressAllow=100.64.0.0/10
-      IPAddressAllow=fd7a:115c:a1e0::/48
-
 runcmd:
-  # Why :: Timeout guards against cloud-init stalls; remaining hardening still runs on failure (Console/VNC is break-glass).
-  # Note :: Use a short-lived, preauthorized, appropriately scoped Tailscale auth key; avoid reusable unrestricted keys in user-data.
-  - timeout 30s tailscale up --auth-key=<TAILSCALE_AUTH_KEY> --ssh --hostname=box || echo "tailscale up failed; continuing for Console/VNC break-glass"
+  # Why :: tailscale up carries the auth key; timeout keeps cloud-init from stalling on a bad key.
+  - timeout 60s tailscale up --auth-key=<TAILSCALE_AUTH_KEY> --hostname=rebox || echo "tailscale up failed; continuing for Console/VNC break-glass"
   - ufw default deny incoming
   - ufw default allow outgoing
   - ufw allow 41641/udp
   - ufw allow in on tailscale0
   - ufw --force enable
-  # Why :: Ubuntu 24.04 uses ssh.socket activation; mask both socket and service.
+  # Why :: Ubuntu 24.04 ships sshd masked behind socket activation; Zed and Ansible need it listening.
   - systemctl daemon-reload
-  - systemctl disable --now ssh.socket ssh.service || true
-  - systemctl mask ssh.socket ssh.service || true
+  - systemctl enable --now ssh.socket
   - systemctl enable --now unattended-upgrades
+  - systemctl is-active --quiet ssh.socket
