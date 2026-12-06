@@ -1,0 +1,9 @@
+# Why :: Match the repo toolchain; keep in step with the root mise.toml.
+node_version: "24.22.3"
+pnpm_version: "12.21.0"
+gh_version: "2.106.1"
+opencode_version: "2.4.5"
+
+mise_version: "2026.12.2"
+# Why :: ansible_env.HOME is the become user's home; this follows the login user.
+mise_bin: "{{ ansible_facts.user_dir }}/.local/bin/mise"

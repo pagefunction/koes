@@ -27,6 +27,22 @@ provision → configure → connect → work → preserve → destroy
 - **preserve:** keep important files and state outside the disposable machine.
 - **destroy:** remove the machine and its compute costs stop.
 
+## usage
+
+```sh
+mise run deploy      # provision the machine (alchemy + cloud-init)
+mise run configure   # configure it (ansible)
+mise run destroy     # remove it
+```
+
+`configure` connects as `USERNAME` from `.env` to the SSH host `rebox`, so that name must resolve and authenticate in your SSH setup. Any method works: a `Host rebox` block in `~/.ssh/config` pointing at the tailnet address with its key, a key manager such as [Bast](https://bast.sh/), or a plain `~/.ssh/authorized_keys` install.
+
+The key needs a passphrase only if you want one; when it has one, add it to your agent before running the playbook:
+
+```sh
+ssh-add ~/.ssh/<your-key>
+```
+
 ## approach
 
 rebox is built around a few deliberate decisions:
@@ -46,6 +62,8 @@ the initial implementation uses:
 - [ansible](https://docs.ansible.com/) for machine configuration
 - [tailscale](https://tailscale.com/) for private networking
 - [mise](https://mise.jdx.dev/) for tool versions and task execution
+- [opencode](https://opencode.ai/) for ai agents in the terminal
+- [github cli](https://cli.github.com/) for working with github from the terminal
 - [zed](https://zed.dev/) for remote development
 
 ## status
