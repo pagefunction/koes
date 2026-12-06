@@ -1,0 +1,5 @@
+all:
+  hosts:
+    rebox:
+      # Why :: The user cloud-init creates; USERNAME comes from the loaded .env.
+      ansible_user: "{{ lookup('env', 'USERNAME') }}"

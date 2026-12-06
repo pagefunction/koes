@@ -1,0 +1,13 @@
+- name: Configure rebox
+  hosts: all
+  # Why :: Facts are gathered as the login user so HOME points at that user's home, not root's.
+  tasks:
+    - name: Create the projects directory
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/projects"
+        state: directory
+        mode: "0755"
+
+  roles:
+    - git
+    - mise

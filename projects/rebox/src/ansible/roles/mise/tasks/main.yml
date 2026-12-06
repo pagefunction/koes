@@ -1,0 +1,50 @@
+- name: Check mise version
+  ansible.builtin.command: "{{ mise_bin }} --version"
+  register: mise_check
+  changed_when: false
+  failed_when: false
+
+- name: Install mise
+  when: mise_version not in mise_check.stdout
+  block:
+    - name: Download the mise installer
+      ansible.builtin.get_url:
+        url: https://mise.run
+        dest: /tmp/mise-install.sh
+        mode: "0700"
+
+    - name: Install mise to the user bin directory
+      ansible.builtin.command: /tmp/mise-install.sh
+      environment:
+        MISE_VERSION: "v{{ mise_version }}"
+        MISE_INSTALL_PATH: "{{ mise_bin }}"
+        MISE_INSTALL_SKIP_IF_EXISTS: "1"
+      changed_when: true
+
+  always:
+    - name: Remove the installer
+      ansible.builtin.file:
+        path: /tmp/mise-install.sh
+        state: absent
+
+# Why :: opencode is an npm package; its postinstall needs node, so node installs first.
+- name: Install node, pnpm, gh and opencode through mise
+  ansible.builtin.command: "{{ mise_bin }} use --global {{ item }}"
+  loop:
+    - "node@{{ node_version }}"
+    - "pnpm@{{ pnpm_version }}"
+    - "gh@{{ gh_version }}"
+    - "opencode@{{ opencode_version }}"
+  register: mise_use
+  changed_when: "'installed 1 tool' in mise_use.stderr"
+
+# Why :: Zed runs tasks and terminals through login shells that skip mise activation, so shims go on PATH.
+- name: Put the mise shims on PATH
+  ansible.builtin.lineinfile:
+    path: "{{ ansible_facts.user_dir }}/{{ item }}"
+    line: 'export PATH="$HOME/.local/share/mise/shims:$PATH"'
+    create: true
+    mode: "0644"
+  loop:
+    - .profile
+    - .bashrc
