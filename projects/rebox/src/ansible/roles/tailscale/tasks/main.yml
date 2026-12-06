@@ -1,0 +1,26 @@
+# Why :: cloud-init already joined the tailnet; Ansible proves the Aperture host is reachable.
+- name: Read the tailnet state
+  ansible.builtin.command: tailscale status
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+
+- name: Fail when the machine never joined the tailnet
+  ansible.builtin.assert:
+    that: tailscale_status.rc == 0
+    fail_msg: "tailscale is not up on {{ inventory_hostname }}; run 'sudo tailscale up --auth-key=...' there"
+    quiet: true
+
+# Why :: MagicDNS is what turns the Aperture hostname into a tailnet address.
+- name: Accept tailnet DNS
+  ansible.builtin.command: tailscale set --accept-dns=true
+  become: true
+  changed_when: false
+
+- name: Resolve Aperture over MagicDNS
+  ansible.builtin.command: "getent hosts {{ aperture_url | urlsplit('hostname') }}"
+  register: aperture_host
+  changed_when: false
+  retries: 3
+  delay: 2
+  until: aperture_host.rc == 0

@@ -1,0 +1,20 @@
+# Why :: An empty key keeps the openai-compatible provider sending no bearer header, so Aperture decides auth.
+opencode_config: |
+  {
+    "$schema": "https://opencode.ai/config.json",
+    "provider": {
+      "commandcode": {
+        "npm": "@ai-sdk/openai-compatible",
+        "name": "Command Code (via Aperture)",
+        "options": {
+          "baseURL": "{{ aperture_url }}",
+          "apiKey": ""
+        },
+        "models": {
+          "deepseek/deepseek-v4.1-flash": {
+            "name": "DeepSeek V4.1 Flash"
+          }
+        }
+      }
+    }
+  }
