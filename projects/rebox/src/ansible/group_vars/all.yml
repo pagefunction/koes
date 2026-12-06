@@ -1,0 +1,2 @@
+# Why :: Aperture lives on the tailnet; every host points its agents at this one URL.
+aperture_url: "http://ai/v1"

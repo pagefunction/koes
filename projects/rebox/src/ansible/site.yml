@@ -11,3 +11,5 @@
   roles:
     - git
     - mise
+    - tailscale
+    - opencode
