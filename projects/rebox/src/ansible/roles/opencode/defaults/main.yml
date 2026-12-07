@@ -16,5 +16,12 @@ opencode_config: |
           }
         }
       }
+    },
+    "mcp": {
+      "aperture": {
+        "type": "remote",
+        "url": "{{ aperture_url }}/mcp",
+        "enabled": true
+      }
     }
   }
