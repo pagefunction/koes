@@ -37,6 +37,8 @@ mise run destroy     # remove it
 
 `configure` connects as `USERNAME` from `.env` to the SSH host `rebox`, so that name must resolve and authenticate in your SSH setup. Any method works: a `Host rebox` block in `~/.ssh/config` pointing at the tailnet address with its key, a key manager such as [Bast](https://bast.sh/), or a plain `~/.ssh/authorized_keys` install.
 
+`TAILSCALE_AUTH_KEY` must be allowed to claim `tag:rebox`; cloud-init joins the tailnet with `--advertise-tags=tag:rebox`, so the node is tagged at join and the ACL scopes it from the first second. if the key cannot claim that tag the join fails and it falls back to the break-glass console.
+
 The key needs a passphrase only if you want one; when it has one, add it to your agent before running the playbook:
 
 ```sh

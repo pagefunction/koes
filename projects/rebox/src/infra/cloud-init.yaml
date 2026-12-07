@@ -112,7 +112,8 @@ write_files:
 
 runcmd:
   # Why :: tailscale up carries the auth key; timeout keeps cloud-init from stalling on a bad key.
-  - timeout 60s tailscale up --auth-key=<TAILSCALE_AUTH_KEY> --hostname=rebox || echo "tailscale up failed; continuing for Console/VNC break-glass"
+  # Why :: The tag keys the node's ACL; the auth key must own tag:rebox or the join fails.
+  - timeout 60s tailscale up --auth-key=<TAILSCALE_AUTH_KEY> --hostname=rebox --advertise-tags=tag:rebox || echo "tailscale up failed; continuing for Console/VNC break-glass"
   - ufw default deny incoming
   - ufw default allow outgoing
   - ufw allow 41641/udp
