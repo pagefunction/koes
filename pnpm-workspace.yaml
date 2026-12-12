@@ -25,4 +25,4 @@ catalog:
 catalogs:
   effect:
     "@effect/platform-node": 4.1.7
-    effect: 4.1.7
+    effect: 4.2.0
