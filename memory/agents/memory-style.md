@@ -1,6 +1,3 @@
----
-title: Memory Style
----
 
 ## Goal
 

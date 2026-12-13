@@ -1,7 +1,3 @@
----
-title: Interaction log
-description: One minimal summary file per agent run.
----
 
 - Every agent writes one file at the end of its run, including subagents.
 - Rule agents load: repo-root `AGENTS.md`, section `## Interaction log`.
