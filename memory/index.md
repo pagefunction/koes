@@ -1,4 +1,3 @@
-
 The canonical institutional memory of koes. Every folder answers one question:
 
 - **Agents** — how do our agents work?

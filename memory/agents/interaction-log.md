@@ -1,4 +1,3 @@
-
 - Every agent writes one file at the end of its run, including subagents.
 - Rule agents load: repo-root `AGENTS.md`, section `## Interaction log`.
 - Files: `memory/agents/logs/YYYY/MM-Mon/DD/DD-MM-YYYY-HHMMSS-<agent>-<slug>.md` (UTC).

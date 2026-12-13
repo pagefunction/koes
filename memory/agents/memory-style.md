@@ -1,4 +1,3 @@
-
 ## Goal
 
 - Decide faster, not read longer.
