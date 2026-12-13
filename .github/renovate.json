@@ -1,11 +1,17 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":semanticCommitTypeAll(chore)"],
+  "extends": [
+    "config:recommended",
+    ":semanticCommitTypeAll(chore)",
+    ":configMigration",
+    "helpers:pinGitHubActionDigests"
+  ],
   "timezone": "Asia/Kolkata",
   "minimumReleaseAge": "3 days",
+  "internalChecksFilter": "strict",
   "baseBranchPatterns": ["main"],
   "postUpdateOptions": ["pnpmDedupe"],
-  "labels": ["dependencies"],
+  "addLabels": ["dependencies"],
   "platformAutomerge": false,
   "prConcurrentLimit": 5,
   "rebaseWhen": "conflicted",
@@ -15,7 +21,9 @@
     "schedule": ["at any time"],
     "labels": ["security"],
     "minimumReleaseAge": null,
-    "automerge": false
+    "automerge": true,
+    "dependencyDashboardApproval": false,
+    "groupName": null
   },
   "lockFileMaintenance": {
     "enabled": true,
@@ -25,13 +33,6 @@
   },
   "packageRules": [
     {
-      "description": "actions minor/patch/digest :: automerge after CI :: low risk, CI is the safety net",
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
-      "automerge": true,
-      "prConcurrentLimit": 0
-    },
-    {
       "description": "patch :: group all, automerge after CI + cooldown :: low risk, fewer PRs",
       "groupName": "All patch updates",
       "matchUpdateTypes": ["patch"],
@@ -40,16 +41,43 @@
       "prConcurrentLimit": 0
     },
     {
-      "description": "dev minor :: group, automerge after CI :: tooling only, never ships to users",
-      "groupName": "Dev dependency minor updates",
-      "matchDepTypes": ["devDependencies", "dev-dependencies"],
-      "matchUpdateTypes": ["minor"],
-      "labels": ["dev", "automerge"],
+      "description": "actions patch/pin/digest :: automerge after CI :: low risk, CI is the safety net",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
       "automerge": true,
       "prConcurrentLimit": 0
     },
     {
-      "description": "prod minor :: PR only, 5-day cooldown :: behavior changes may affect users",
+      "description": "actions minor :: dashboard approval, then automerge :: approval is the review, CI is the merge gate",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor"],
+      "dependencyDashboardApproval": true,
+      "automerge": true,
+      "prConcurrentLimit": 0
+    },
+    {
+      "description": "age-less update types :: no cooldown possible :: pin, bump, lockfile, rollback and replacement carry no release timestamp",
+      "matchUpdateTypes": [
+        "pin",
+        "bump",
+        "lockfileUpdate",
+        "rollback",
+        "replacement"
+      ],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "dev minor :: group, dashboard approval, manual merge :: tooling only, never ships to users",
+      "groupName": "Dev dependency minor updates",
+      "matchDepTypes": ["devDependencies", "dev-dependencies"],
+      "matchUpdateTypes": ["minor"],
+      "dependencyDashboardApproval": true,
+      "addLabels": ["dev"],
+      "automerge": false,
+      "prConcurrentLimit": 0
+    },
+    {
+      "description": "prod minor :: 5-day cooldown :: behavior changes may affect users",
       "groupName": "Production dependency minor updates",
       "matchDepTypes": ["dependencies"],
       "matchUpdateTypes": ["minor"],
@@ -58,7 +86,7 @@
       "labels": ["minor"]
     },
     {
-      "description": "0.x minor :: separate PR, no automerge :: minor can be breaking before 1.0",
+      "description": "0.x minor :: separate entry, no automerge :: minor can be breaking before 1.0",
       "matchCurrentVersion": "/^0\\./",
       "matchUpdateTypes": ["minor"],
       "groupName": null,
@@ -66,11 +94,12 @@
       "labels": ["minor", "pre-1.0"]
     },
     {
-      "description": "major :: dashboard approval, never automerge :: breaking changes need manual review",
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true,
+      "description": "0.x patch :: own PR, manual merge :: pre-1.0 patch can still break",
+      "matchCurrentVersion": "/^0\\./",
+      "matchUpdateTypes": ["patch"],
+      "groupName": null,
       "automerge": false,
-      "labels": ["major", "breaking-change"]
+      "labels": ["patch", "pre-1.0"]
     },
     {
       "description": "pnpm catalog :: replace range strategy :: exact pins have no range to bump",
@@ -79,16 +108,16 @@
       "rangeStrategy": "replace"
     },
     {
-      "description": "pnpm catalog minor/major :: PR only, 7-day cooldown :: shared versions affect every workspace package",
+      "description": "pnpm catalog minor/major :: 7-day cooldown :: shared versions affect every workspace package",
       "matchManagers": ["npm"],
       "matchDepTypes": ["pnpm.catalog.*"],
       "matchUpdateTypes": ["minor", "major"],
       "minimumReleaseAge": "7 days",
       "automerge": false,
-      "labels": ["dependencies", "catalog"]
+      "addLabels": ["catalog"]
     },
     {
-      "description": "runtimes :: own group, PR only, 7-day cooldown :: node, pnpm and base images affect everything",
+      "description": "runtimes :: own group, 7-day cooldown :: node, pnpm and base images affect everything",
       "matchPackageNames": ["node", "pnpm"],
       "matchManagers": [
         "dockerfile",
@@ -100,7 +129,7 @@
       "groupName": "Runtime updates",
       "minimumReleaseAge": "7 days",
       "automerge": false,
-      "labels": ["runtime"]
+      "addLabels": ["runtime"]
     },
     {
       "description": "node :: LTS only :: odd-numbered releases are short-lived",
@@ -108,9 +137,16 @@
       "allowedVersions": "/^\\d*[02468]\\./"
     },
     {
-      "description": "typescript :: stay tsrs-compatible :: skip dev nightlies; bump only with tsrs-supported TS versions",
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "!/-dev\\./"
+      "description": "minor :: dashboard only, PR on approval :: minor is a review item, not a routine bump",
+      "matchUpdateTypes": ["minor"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "major :: dashboard approval, never automerge :: breaking changes need manual review",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "labels": ["major", "breaking-change"]
     }
   ]
 }
