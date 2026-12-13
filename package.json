@@ -26,7 +26,6 @@
     "lefthook": "2.3.2",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
-    "renovate": "45.17.1",
     "tsrs": "7.1.0-rc.2",
     "turbo": "2.11.14",
     "typescript": "catalog:",
