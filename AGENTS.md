@@ -51,7 +51,6 @@ Shape every reply as interrogation-first sections — `**What :: ...**`, `**Why 
 
 - `memory/` holds what code doesn't answer: intent, principles, contracts, decisions. Code owns the how; `memory/` owns the why. Never duplicate code there.
 - Don't preload it. First read `memory/index.mdx`, judge which file answers your question, then read only that file.
-- Links inside `memory/` stay extension-less (`[Discovery](../product/discovery)`). Extensions break Blume routing.
 
 ## Interaction log
 
