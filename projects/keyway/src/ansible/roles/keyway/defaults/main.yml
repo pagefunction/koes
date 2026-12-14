@@ -1,0 +1,3 @@
+# Why :: Both come from the varlock-loaded .env, so a token rotation is a re-run, not a rebuild.
+keyway_domain: "{{ lookup('env', 'INFISICAL_DOMAIN') }}"
+keyway_proxy_token: "{{ lookup('env', 'INFISICAL_AGENT_VAULT_PROXY_TOKEN') }}"

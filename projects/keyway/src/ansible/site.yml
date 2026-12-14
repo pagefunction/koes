@@ -1,0 +1,6 @@
+- name: Configure keyway
+  hosts: all
+  # Why :: Installing the cli and the proxy unit needs root, not a per-task become.
+  become: true
+  roles:
+    - keyway
