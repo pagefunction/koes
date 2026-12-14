@@ -1,0 +1,12 @@
+[Unit]
+Description=keyway agent vault proxy
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/keyway/proxy.env
+ExecStart=/usr/bin/infisical agent-vault proxy --domain {{ keyway_domain }} --data-dir /var/lib/keyway
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

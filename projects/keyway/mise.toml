@@ -1,0 +1,22 @@
+[tools]
+ansible = "15.1.0"
+
+[tasks.plan]
+description = "Preview infrastructure changes"
+run = "pnpm exec alchemy plan"
+
+[tasks.deploy]
+description = "Deploy the proxy host"
+run = "pnpm exec alchemy deploy"
+
+[tasks.destroy]
+description = "Destroy the proxy host"
+run = "pnpm exec alchemy destroy"
+
+[tasks."ansible:check"]
+description = "Check the playbook and inventory"
+run = "pnpm exec varlock run -- ansible-playbook --syntax-check src/ansible/site.yml"
+
+[tasks.configure]
+description = "Configure the proxy host with Ansible"
+run = "pnpm exec varlock run -- ansible-playbook src/ansible/site.yml"

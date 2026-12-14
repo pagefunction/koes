@@ -1,0 +1,5 @@
+- name: Restart keyway
+  ansible.builtin.systemd:
+    name: keyway
+    state: restarted
+    daemon_reload: true
