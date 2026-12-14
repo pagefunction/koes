@@ -22,7 +22,7 @@ export const Rebox = Effect.gen(function* () {
   return yield* Hetzner.Server("rebox", {
     name: "rebox",
     serverType: "cpx02",
-    image: "ubuntu-24.04",
+    image: "ubuntu-26.04",
     location: "hel1",
     firewalls: [firewall],
     userData,
