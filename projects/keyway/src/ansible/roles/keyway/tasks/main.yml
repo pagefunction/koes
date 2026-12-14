@@ -1,0 +1,63 @@
+- name: Ensure ca-certificates is installed
+  ansible.builtin.apt:
+    name: ca-certificates
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add the Infisical CLI repository
+  ansible.builtin.deb822_repository:
+    name: infisical
+    uris: https://artifacts-cli.infisical.com/deb
+    suites: stable
+    components: main
+    signed_by: https://artifacts-cli.infisical.com/infisical.gpg
+    state: present
+    # Why :: python3-debian is not in the base image; the module needs it.
+    install_python_debian: true
+
+- name: Install the latest stable Infisical CLI
+  ansible.builtin.apt:
+    name: infisical
+    state: latest
+    update_cache: true
+  notify: Restart keyway
+
+- name: Create the keyway directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: /etc/keyway
+      mode: "0755"
+    - path: /var/lib/keyway
+      mode: "0700"
+
+- name: Write the proxy token
+  ansible.builtin.template:
+    src: proxy.env.j2
+    dest: /etc/keyway/proxy.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart keyway
+
+- name: Install the proxy unit
+  ansible.builtin.template:
+    src: keyway.service.j2
+    dest: /etc/systemd/system/keyway.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart keyway
+
+- name: Start the proxy
+  ansible.builtin.systemd:
+    name: keyway
+    enabled: true
+    state: started
+    daemon_reload: true

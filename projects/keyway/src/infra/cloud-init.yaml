@@ -1,0 +1,61 @@
+#cloud-config
+
+# Why :: First boot only; Ansible owns everything after.
+disable_root: true
+ssh_pwauth: false
+
+users:
+  - name: <USERNAME>
+    groups: users, sudo
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    shell: /bin/bash
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - ufw
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+  - path: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+      Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+
+runcmd:
+  # Why :: Official installer adds the repo and installs the latest stable.
+  - curl -fsSL https://tailscale.com/install.sh | sh
+
+  # Join the tailnet with SSH.
+  - |
+    set -eu
+    timeout 60s tailscale up \
+      --auth-key=<TAILSCALE_AUTH_KEY> \
+      --hostname=keyway \
+      --advertise-tags=tag:keyway \
+      --ssh
+
+  # Why :: No version pin; auto-update keeps the client current.
+  - tailscale set --auto-update
+
+  # Firewall.
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 41641/udp
+  - ufw allow in on tailscale0
+  - ufw --force enable
+
+  # Security updates.
+  - systemctl enable --now unattended-upgrades
+
+  # Check the join.
+  - tailscale status
+  - tailscale debug prefs
