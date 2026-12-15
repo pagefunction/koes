@@ -20,7 +20,7 @@
   "devDependencies": {
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",
-    "@effect/tsgo": "0.77.1",
+    "@effect/tsgo": "0.78.0",
     "@types/node": "catalog:",
     "fallow": "3.57.0",
     "lefthook": "2.3.2",
