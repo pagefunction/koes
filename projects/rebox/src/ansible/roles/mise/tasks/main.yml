@@ -28,15 +28,27 @@
         state: absent
 
 # Why :: opencode is an npm package; its postinstall needs node, so node installs first.
-- name: Install node, pnpm, gh and opencode through mise
-  ansible.builtin.command: "{{ mise_bin }} use --global {{ item }}"
-  loop:
-    - "node@{{ node_version }}"
-    - "pnpm@{{ pnpm_version }}"
-    - "gh@{{ gh_version }}"
-    - "opencode@{{ opencode_version }}"
-  register: mise_use
-  changed_when: "'installed 1 tool' in mise_use.stderr"
+- name: Install the box toolchain from the mise config
+  block:
+    - name: Ensure the mise config directory exists
+      ansible.builtin.file:
+        path: "{{ ansible_facts.user_dir }}/.config/mise"
+        state: directory
+        mode: "0700"
+
+    - name: Write the global mise config
+      ansible.builtin.copy:
+        src: mise.toml
+        dest: "{{ ansible_facts.user_dir }}/.config/mise/config.toml"
+        mode: "0644"
+
+    - name: Install the configured tools
+      ansible.builtin.command: "{{ mise_bin }} install"
+      args:
+        chdir: "{{ ansible_facts.user_dir }}"
+      register: mise_install
+      # Why :: A no-op run still prints a summary; only a real install changes the count.
+      changed_when: "'installed 0 tools' not in mise_install.stderr"
 
 # Why :: Zed runs tasks and terminals through login shells that skip mise activation, so shims go on PATH.
 - name: Put the mise shims on PATH
