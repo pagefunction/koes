@@ -1,0 +1,7 @@
+# Why :: One list of box tools; node stays first because npm tools run on it.
+[tools]
+node = "24.22.3"
+pnpm = "12.21.0"
+gh = "2.106.1"
+infisical = "0.45.21"
+opencode = "2.5.1"
