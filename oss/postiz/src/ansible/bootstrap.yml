@@ -1,0 +1,7 @@
+- name: Bootstrap base host configuration
+  hosts: all
+  become: true
+  roles:
+    - base
+    - tailscale
+    - volume

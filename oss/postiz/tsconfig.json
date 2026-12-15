@@ -1,0 +1,12 @@
+{
+  "extends": "@repo/tsconfig/app/no-dom",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["alchemy.run.ts", "**/*.ts"],
+  "exclude": ["node_modules"]
+}

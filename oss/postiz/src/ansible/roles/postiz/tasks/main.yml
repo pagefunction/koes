@@ -1,0 +1,178 @@
+- name: Ensure ca-certificates is installed
+  ansible.builtin.apt:
+    name: ca-certificates
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add the Infisical CLI repository
+  ansible.builtin.deb822_repository:
+    name: infisical
+    uris: https://artifacts-cli.infisical.com/deb
+    suites: stable
+    components: main
+    signed_by: https://artifacts-cli.infisical.com/infisical.gpg
+    state: present
+    # Why :: python3-debian is not in the base image; the module needs it.
+    install_python_debian: true
+
+- name: Install the latest stable Infisical CLI
+  ansible.builtin.apt:
+    name: infisical
+    state: latest
+    update_cache: true
+
+- name: Create Postiz configuration directory
+  ansible.builtin.file:
+    path: /etc/postiz
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the Infisical machine identity environment file
+  ansible.builtin.template:
+    src: infisical.env.j2
+    dest: /etc/postiz/infisical.env
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: Ensure persistent data directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - path: /srv/postiz/config
+      owner: "0"
+      group: "0"
+      mode: "0700"
+    - path: /srv/postiz/compose
+      owner: "0"
+      group: "0"
+      mode: "0755"
+    - path: /srv/postiz/compose/dynamicconfig
+      owner: "0"
+      group: "0"
+      mode: "0755"
+    - path: /srv/postiz/tmp
+      owner: "0"
+      group: "0"
+      mode: "0700"
+    - path: /srv/postiz/postgres
+      owner: "70"
+      group: "70"
+      mode: "0700"
+    - path: /srv/postiz/temporal-postgres
+      owner: "999"
+      group: "999"
+      mode: "0700"
+    - path: /srv/postiz/temporal-elasticsearch
+      owner: "1000"
+      group: "1000"
+      mode: "0700"
+    - path: /srv/postiz/redis
+      owner: "999"
+      group: "1000"
+      mode: "0700"
+    - path: /srv/postiz/postiz/config
+      owner: "0"
+      group: "0"
+      mode: "0700"
+    - path: /srv/postiz/postiz/uploads
+      owner: "0"
+      group: "0"
+      mode: "0700"
+    - path: /usr/local/lib/postiz
+      owner: "0"
+      group: "0"
+      mode: "0750"
+
+- name: Install host operational scripts
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../scripts/host/{{ item }}"
+    dest: "/usr/local/lib/postiz/{{ item }}"
+    owner: root
+    group: root
+    mode: "0750"
+  loop:
+    - render-env.sh
+    - backup.sh
+    - restore.sh
+    - status.sh
+
+- name: Install Compose definition
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../compose/docker-compose.yml"
+    dest: /srv/postiz/compose/docker-compose.yml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install Temporal dynamic configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../compose/dynamicconfig/development-sql.yaml"
+    dest: /srv/postiz/compose/dynamicconfig/development-sql.yaml
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Render runtime environment files from Infisical
+  ansible.builtin.command:
+    argv:
+      - /usr/local/lib/postiz/render-env.sh
+  environment:
+    POSTIZ_APP_HOSTNAME: "{{ postiz_app_hostname }}"
+    POSTIZ_MEDIA_HOSTNAME: "{{ postiz_media_hostname }}"
+  no_log: true
+  changed_when: true
+
+- name: Validate Compose configuration
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - /srv/postiz/compose/docker-compose.yml
+      - config
+      - --quiet
+  changed_when: false
+
+- name: Pull pinned Postiz images
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - /srv/postiz/compose/docker-compose.yml
+      - pull
+  changed_when: false
+
+- name: Start the Postiz stack
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - /srv/postiz/compose/docker-compose.yml
+      - up
+      - -d
+      - --remove-orphans
+      - --wait
+      - --wait-timeout
+      - "420"
+  changed_when: true
+
+- name: Wait for the local Postiz HTTP endpoint
+  ansible.builtin.uri:
+    url: http://127.0.0.1:4007/
+    status_code: [200, 301, 302, 303, 307, 308]
+    timeout: 5
+  register: postiz_http
+  until: postiz_http.status | int < 500
+  retries: 24
+  delay: 5

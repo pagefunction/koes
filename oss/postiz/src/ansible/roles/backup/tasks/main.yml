@@ -1,0 +1,30 @@
+- name: Install rclone
+  ansible.builtin.apt:
+    name: rclone
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install Postiz backup service
+  ansible.builtin.template:
+    src: postiz-backup.service.j2
+    dest: /etc/systemd/system/postiz-backup.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd and restart backup timer
+
+- name: Install Postiz backup timer
+  ansible.builtin.template:
+    src: postiz-backup.timer.j2
+    dest: /etc/systemd/system/postiz-backup.timer
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd and restart backup timer
+
+- name: Enable the Postiz backup timer
+  ansible.builtin.systemd:
+    name: postiz-backup.timer
+    enabled: true
+    state: started

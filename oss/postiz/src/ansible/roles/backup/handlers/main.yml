@@ -1,0 +1,6 @@
+- name: Reload systemd and restart backup timer
+  ansible.builtin.systemd:
+    daemon_reload: true
+    name: postiz-backup.timer
+    enabled: true
+    state: restarted

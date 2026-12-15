@@ -1,0 +1,62 @@
+[tools]
+ansible = "15.1.0"
+
+[tasks.plan]
+description = "Preview infrastructure changes"
+run = "pnpm exec alchemy plan"
+
+[tasks.apply]
+description = "Apply approved Alchemy infrastructure changes"
+run = "pnpm exec alchemy deploy"
+
+[tasks.deploy]
+description = "Configure the host and deploy Postiz with Ansible"
+run = "pnpm exec varlock run -- bash scripts/deploy.sh"
+
+[tasks.status]
+description = "Check infrastructure and application health"
+run = "pnpm exec varlock run -- bash scripts/status.sh"
+
+[tasks.backup]
+description = "Create and verify a backup"
+run = "pnpm exec varlock run -- bash scripts/backup.sh"
+
+[tasks.restore]
+description = "Restore databases from a verified R2 backup"
+run = "pnpm exec varlock run -- bash scripts/restore.sh"
+
+[tasks.logs]
+description = "Inspect Postiz service logs"
+run = "pnpm exec varlock run -- bash scripts/logs.sh"
+
+[tasks.update]
+description = "Back up, deploy pinned images, and verify health"
+run = "pnpm exec varlock run -- bash scripts/update.sh"
+
+[tasks.destroy]
+description = "Remove Postiz infrastructure after explicit confirmation"
+run = "pnpm exec varlock run -- bash scripts/destroy.sh"
+
+[tasks."r2-tokens:plan"]
+description = "Preview the separate R2 token minting stack"
+run = "pnpm exec alchemy plan --config stacks/r2-tokens.ts"
+
+[tasks."r2-tokens:apply"]
+description = "Mint or reconcile bucket-scoped R2 tokens"
+run = "pnpm exec alchemy deploy --config stacks/r2-tokens.ts"
+
+[tasks."r2-tokens:reveal"]
+description = "Explicitly reveal minted R2 credentials from state"
+run = "pnpm exec varlock run -- bash scripts/r2-tokens-reveal.sh"
+
+[tasks."r2-tokens:destroy"]
+description = "Revoke minted R2 tokens"
+run = "pnpm exec alchemy destroy --config stacks/r2-tokens.ts"
+
+[tasks."ansible:check"]
+description = "Check the Ansible playbook and inventory syntax"
+run = "pnpm exec varlock run -- ansible-playbook --syntax-check src/ansible/site.yml"
+
+[tasks."compose:check"]
+description = "Validate the committed Compose file without host env files"
+run = "docker compose -f compose/docker-compose.yml config --no-env-resolution --quiet"

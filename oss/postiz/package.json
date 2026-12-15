@@ -1,0 +1,32 @@
+{
+  "name": "@oss/postiz",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Self-hosted Postiz infrastructure, configuration, and operations.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "effect-tsgo tsrs --noEmit",
+    "env:codegen": "varlock codegen",
+    "plan": "mise run plan",
+    "apply": "mise run apply",
+    "deploy": "mise run deploy",
+    "status": "mise run status",
+    "backup": "mise run backup",
+    "restore": "mise run restore",
+    "logs": "mise run logs",
+    "update": "mise run update",
+    "destroy": "mise run destroy"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@alchemy.run/hetzner": "2.0.0-beta.88",
+    "@effect/platform-node": "catalog:effect",
+    "alchemy": "catalog:",
+    "effect": "catalog:effect",
+    "varlock": "1.25.0"
+  },
+  "devDependencies": {
+    "@repo/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
+  }
+}

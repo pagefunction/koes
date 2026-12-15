@@ -1,0 +1,11 @@
+- name: Bootstrap base host configuration
+  ansible.builtin.import_playbook: bootstrap.yml
+
+- name: Install and maintain Docker Engine
+  ansible.builtin.import_playbook: docker.yml
+
+- name: Deploy Postiz and cloudflared
+  ansible.builtin.import_playbook: postiz.yml
+
+- name: Configure backup timer and service
+  ansible.builtin.import_playbook: backup.yml

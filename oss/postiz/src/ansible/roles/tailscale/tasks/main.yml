@@ -1,0 +1,22 @@
+# Why :: cloud-init already joined the tailnet; Ansible proves the host is reachable over it.
+- name: Ensure tailscaled is running
+  ansible.builtin.systemd:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Read the tailnet state
+  ansible.builtin.command: tailscale status
+  register: tailscale_status
+  changed_when: false
+  failed_when: false
+
+- name: Fail when the machine never joined the tailnet
+  ansible.builtin.assert:
+    that: tailscale_status.rc == 0
+    fail_msg: "tailscale is not up on {{ inventory_hostname }}; check the auth key tag and Tailscale ACL"
+    quiet: true
+
+- name: Accept tailnet DNS
+  ansible.builtin.command: tailscale set --accept-dns=true
+  changed_when: false

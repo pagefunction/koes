@@ -1,0 +1,2 @@
+# Why :: Pinned in defaults; bump deliberately after reviewing cloudflared release notes.
+cloudflared_version: "2026.12.0"

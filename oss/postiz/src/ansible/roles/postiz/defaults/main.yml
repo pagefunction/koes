@@ -1,0 +1,10 @@
+# Why :: All deployment inputs come from varlock .env; runtime secrets stay in Infisical.
+postiz_app_hostname: "{{ lookup('env', 'APP_HOSTNAME') }}"
+postiz_media_hostname: "{{ lookup('env', 'MEDIA_HOSTNAME') }}"
+
+postiz_infisical_domain: "{{ lookup('env', 'INFISICAL_DOMAIN') }}"
+postiz_infisical_project_id: "{{ lookup('env', 'INFISICAL_PROJECT_ID') }}"
+postiz_infisical_env: "{{ lookup('env', 'INFISICAL_ENV') }}"
+postiz_infisical_path: "{{ lookup('env', 'INFISICAL_PATH') }}"
+postiz_infisical_client_id: "{{ lookup('env', 'INFISICAL_UNIVERSAL_AUTH_CLIENT_ID') }}"
+postiz_infisical_client_secret: "{{ lookup('env', 'INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET') }}"

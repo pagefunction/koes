@@ -1,0 +1,11 @@
+[Unit]
+Description=Postiz PostgreSQL and Temporal backup to Cloudflare R2
+After=docker.service
+RequiresMountsFor=/srv/postiz
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/postiz/backup.sh
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

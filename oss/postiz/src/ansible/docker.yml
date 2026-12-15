@@ -1,0 +1,5 @@
+- name: Ensure Docker Engine and Compose plugin
+  hosts: all
+  become: true
+  roles:
+    - docker

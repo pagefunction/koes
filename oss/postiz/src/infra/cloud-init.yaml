@@ -1,0 +1,102 @@
+#cloud-config
+
+# Why :: First boot only; Ansible owns everything after.
+disable_root: true
+ssh_pwauth: false
+
+users:
+  - name: <USERNAME>
+    groups: users, sudo
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    shell: /bin/bash
+    lock_passwd: true
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - ca-certificates
+  - curl
+  - python3
+  - ufw
+  - unattended-upgrades
+
+write_files:
+  - path: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+  - path: /etc/apt/apt.conf.d/52unattended-upgrades-local
+    content: |
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+      Unattended-Upgrade::Automatic-Reboot-WithUsers "false";
+
+  - path: /etc/ssh/sshd_config.d/99-postiz.conf
+    content: |
+      # Why :: Administration uses Tailscale SSH; OpenSSH stays hardened for break-glass.
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PubkeyAuthentication yes
+      AuthenticationMethods publickey
+      MaxAuthTries 6
+      LoginGraceTime 20
+      AllowUsers <USERNAME>
+      AllowTcpForwarding yes
+      MaxSessions 10
+      AllowAgentForwarding no
+      X11Forwarding no
+      PermitTunnel no
+      PrintMotd no
+
+  - path: /etc/tailscale-auth-key
+    permissions: "0600"
+    owner: root:root
+    content: |
+      <TAILSCALE_AUTH_KEY>
+
+runcmd:
+  - curl -fsSL https://tailscale.com/install.sh | sh
+
+  # Why :: Read the key from a root-only file so it never appears in logged command arguments.
+  - |
+    set -eu
+    AUTH_KEY="$(cat /etc/tailscale-auth-key)"
+    rm -f /etc/tailscale-auth-key
+    timeout 60s tailscale up \
+      --auth-key="$AUTH_KEY" \
+      --hostname=postiz \
+      --advertise-tags=<TAILSCALE_TAG> \
+      --ssh \
+      || echo "tailscale up failed; continuing for console break-glass"
+    unset AUTH_KEY
+
+  - tailscale set --auto-update
+
+  - ufw default deny incoming
+  - ufw default allow outgoing
+  - ufw allow 41641/udp
+  - ufw allow in on tailscale0
+  - ufw --force enable
+
+  # Why :: Docker's official apt repository is the supported install path; Ansible reconciles it later.
+  - |
+    set -eu
+    if ! command -v docker >/dev/null 2>&1; then
+      install -m 0755 -d /etc/apt/keyrings
+      curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+      chmod a+r /etc/apt/keyrings/docker.asc
+      . /etc/os-release
+      CODENAME="${UBUNTU_CODENAME:-${VERSION_CODENAME}}"
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${CODENAME} stable" > /etc/apt/sources.list.d/docker.list
+      apt-get update
+      DEBIAN_FRONTEND=noninteractive apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    fi
+    systemctl enable --now docker
+
+  - systemctl daemon-reload
+  - systemctl enable --now unattended-upgrades
+  - install -d -m 0755 /srv/postiz

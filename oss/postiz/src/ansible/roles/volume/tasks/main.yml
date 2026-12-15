@@ -1,0 +1,80 @@
+- name: Find the attached Hetzner volume device
+  ansible.builtin.shell: |
+    set -eu
+    dev="$(find /dev/disk/by-id -maxdepth 1 -type l -name 'scsi-0HC_Volume_*' | sort)"
+    count="$(printf '%s\n' "$dev" | sed '/^$/d' | wc -l)"
+    if [ "$count" -ne 1 ] || [ ! -e "$dev" ]; then
+      echo "expected exactly one attached Hetzner volume, found ${count}" >&2
+      exit 1
+    fi
+    readlink -f "$dev"
+  register: postiz_volume_device
+  changed_when: false
+  check_mode: false
+
+- name: Read filesystem type from the attached volume
+  ansible.builtin.command:
+    argv:
+      - blkid
+      - -o
+      - value
+      - -s
+      - TYPE
+      - "{{ postiz_volume_device.stdout | trim }}"
+  register: postiz_volume_fstype
+  changed_when: false
+  failed_when: false
+
+- name: Refuse to touch an unexpected filesystem
+  ansible.builtin.assert:
+    that:
+      - postiz_volume_fstype.rc == 0
+      - postiz_volume_fstype.stdout | trim == "ext4"
+    fail_msg: "Expected ext4 on {{ postiz_volume_device.stdout | trim }}, found '{{ postiz_volume_fstype.stdout | trim }}'. Refusing to format or continue."
+    quiet: true
+
+- name: Read filesystem UUID from the attached volume
+  ansible.builtin.command:
+    argv:
+      - blkid
+      - -o
+      - value
+      - -s
+      - UUID
+      - "{{ postiz_volume_device.stdout | trim }}"
+  register: postiz_volume_uuid
+  changed_when: false
+
+- name: Ensure the Postiz mountpoint exists
+  ansible.builtin.file:
+    path: /srv/postiz
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Mount the Postiz volume at /srv/postiz
+  ansible.posix.mount:
+    path: /srv/postiz
+    src: "UUID={{ postiz_volume_uuid.stdout | trim }}"
+    fstype: ext4
+    opts: defaults,nofail,x-systemd.device-timeout=30s
+    dump: "0"
+    passno: "2"
+    state: mounted
+
+- name: Verify /srv/postiz is a mountpoint
+  ansible.builtin.command: mountpoint -q /srv/postiz
+  changed_when: false
+
+- name: Read the mounted filesystem UUID
+  ansible.builtin.command: findmnt -no UUID /srv/postiz
+  register: postiz_mounted_uuid
+  changed_when: false
+
+- name: Verify the mounted UUID matches the attached volume
+  ansible.builtin.assert:
+    that:
+      - postiz_mounted_uuid.stdout | trim == postiz_volume_uuid.stdout | trim
+    fail_msg: "/srv/postiz is not mounted from the expected Hetzner volume"
+    quiet: true
