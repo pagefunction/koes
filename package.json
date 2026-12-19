@@ -26,8 +26,8 @@
     "lefthook": "2.3.3",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
-    "tsrs": "7.1.0-rc.4",
-    "turbo": "2.11.14",
+    "tsrs": "7.1.0-rc.5",
+    "turbo": "2.11.16",
     "typescript": "catalog:",
     "ultracite": "8.3.2"
   },
